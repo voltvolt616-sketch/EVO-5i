@@ -26,6 +26,7 @@ const App: React.FC = () => {
 
     const [galleryHistory, setGalleryHistory] = useState<GeneratedImage[]>([]);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [isSwitchingHistory, setIsSwitchingHistory] = useState<boolean>(false);
     const [loadingMessage, setLoadingMessage] = useState<string>('');
     const [error, setError] = useState<string | null>(null);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState<boolean>(false);
@@ -102,7 +103,7 @@ const App: React.FC = () => {
 
     const handleRedo = useCallback(() => {
         if (canRedo) {
-            setCurrentHistoryIndex(prev => prev - 1);
+            setCurrentHistoryIndex(prev => prev + 1);
         }
     }, [canRedo]);
     
@@ -127,11 +128,18 @@ const App: React.FC = () => {
 
 
     const handleSelectFromGallery = (image: GeneratedImage) => {
-        setEditHistory([image]);
-        setCurrentHistoryIndex(0);
+        setIsSwitchingHistory(true);
+        // Use a short timeout to provide clear visual feedback
+        setTimeout(() => {
+            setEditHistory([image]);
+            setCurrentHistoryIndex(0);
+            setError(null);
+            setIsSwitchingHistory(false);
+        }, 100);
     };
 
     const isGenerateDisabled = !designImage || !productImage || !logoImage || isLoading;
+    const isDisplayingLoader = isLoading || isSwitchingHistory;
 
     return (
         <div className="min-h-screen bg-black text-gray-200 font-sans p-4 sm:p-6 lg:p-8">
@@ -158,15 +166,16 @@ const App: React.FC = () => {
 
                     {/* Center Panel: Result */}
                     <div className="lg:col-span-6 bg-gray-900/50 border border-gray-800 rounded-xl flex items-center justify-center min-h-[400px] lg:min-h-[600px] p-4">
-                        {isLoading && <Loader message={loadingMessage} />}
-                        {!isLoading && !currentImage && (
+                        {isDisplayingLoader && <Loader message={isLoading ? loadingMessage : 'Loading from history...'} />}
+                        
+                        {!isDisplayingLoader && !currentImage && (
                             <div className="text-center text-gray-500">
                                 <Icon name="image" className="w-16 h-16 mx-auto mb-4" />
                                 <h3 className="text-xl font-semibold">Your Masterpiece Awaits</h3>
                                 <p>Generated image will appear here.</p>
                             </div>
                         )}
-                        {!isLoading && currentImage && (
+                        {!isDisplayingLoader && currentImage && (
                             <ResultViewer 
                                 image={currentImage} 
                                 onEdit={() => setIsEditDialogOpen(true)} 
@@ -176,7 +185,7 @@ const App: React.FC = () => {
                                 canRedo={canRedo}
                             />
                         )}
-                         {!isLoading && error && <div className="text-red-400 p-4 bg-red-900/50 rounded-lg">{error}</div>}
+                         {!isDisplayingLoader && error && <div className="text-red-400 p-4 bg-red-900/50 rounded-lg">{error}</div>}
                     </div>
                     
                     {/* Right Panel: History */}
